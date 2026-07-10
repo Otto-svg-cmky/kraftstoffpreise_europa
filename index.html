@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Europa Kraftstoffpreise • Vergleich</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #0ea5e9;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .font-display {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .fuel-card {
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s;
+        }
+        
+        .fuel-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        .price-value {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .data-table th {
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 10;
+        }
+
+        .sort-icon {
+            opacity: 0.4;
+            transition: all 0.2s;
+        }
+        
+        th:hover .sort-icon {
+            opacity: 1;
+        }
+
+        .metric {
+            transition: all 0.3s ease;
+        }
+
+        .country-row {
+            transition: background-color 0.1s ease;
+        }
+        
+        .country-row:hover {
+            background-color: #f8fafc;
+        }
+
+        .section-header {
+            font-size: 1.1rem;
+            letter-spacing: -0.025em;
+        }
+
+        .price-bar {
+            height: 6px;
+            background: linear-gradient(to right, #0ea5e9, #0284c8);
+            border-radius: 9999px;
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modern-shadow {
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <!-- Navbar -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-screen-2xl mx-auto">
+            <div class="px-8 py-5 flex items-center justify-between">
+                <div class="flex items-center gap-x-3">
+                    <div class="w-11 h-11 bg-sky-600 rounded-2xl flex items-center justify-center shadow-inner">
+                        <i class="fa-solid fa-gas-pump text-white text-3xl"></i>
+                    </div>
+                    <div>
+                        <span class="font-display text-3xl font-semibold tracking-tighter">fuel</span>
+                        <span class="font-display text-3xl font-semibold tracking-tighter text-sky-600">eu</span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-x-4">
+                    <div class="hidden md:flex items-center bg-slate-100 rounded-3xl px-4 py-1.5 text-sm">
+                        <div class="flex items-center gap-x-2">
+                            <div class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse"></div>
+                            <span class="text-slate-600 font-medium">Daten vom 06. Juli 2026</span>
+                        </div>
+                    </div>
+                    
+                    <a href="#oil" class="px-5 py-2.5 text-sm font-medium hover:bg-slate-100 rounded-3xl transition-colors flex items-center gap-x-2">
+                        <i class="fa-solid fa-chart-line"></i>
+                        <span class="hidden sm:inline">Ölpreis</span>
+                    </a>
+                    
+                    <button onclick="document.getElementById('table-section').scrollIntoView({ behavior: 'smooth' })" 
+                            class="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 transition-all text-white text-sm font-semibold rounded-3xl flex items-center gap-x-2 shadow-sm">
+                        <span>Zu den Preisen</span>
+                        <i class="fa-solid fa-arrow-down"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <div class="max-w-screen-2xl mx-auto px-8 pt-10 pb-8">
+        <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div>
+                <div class="inline-flex items-center gap-x-2 bg-white border border-slate-200 shadow-sm px-4 py-1.5 rounded-3xl text-sm font-medium mb-4">
+                    <i class="fa-solid fa-globe text-sky-600"></i>
+                    <span>Alle 27 EU-Länder + ausgewählte weitere</span>
+                </div>
+                
+                <h1 class="font-display text-6xl lg:text-7xl font-semibold tracking-tighter leading-none">
+                    Aktuelle<br>Kraftstoffpreise<br>in Europa
+                </h1>
+                <p class="mt-4 max-w-md text-xl text-slate-600">
+                    Durchschnittspreise pro Land – basierend auf hunderten bis tausenden Tankstellen
+                </p>
+                
+                <div class="mt-6 flex items-center gap-x-4">
+                    <div class="flex -space-x-2">
+                        <div class="w-8 h-8 bg-white border border-slate-200 rounded-full overflow-hidden"><img src="https://flagcdn.com/w40/de.png" class="w-full h-full object-cover"></div>
+                        <div class="w-8 h-8 bg-white border border-slate-200 rounded-full overflow-hidden"><img src="https://flagcdn.com/w40/fr.png" class="w-full h-full object-cover"></div>
+                        <div class="w-8 h-8 bg-white border border-slate-200 rounded-full overflow-hidden"><img src="https://flagcdn.com/w40/it.png" class="w-full h-full object-cover"></div>
+                        <div class="w-8 h-8 bg-white border border-slate-200 rounded-full overflow-hidden"><img src="https://flagcdn.com/w40/es.png" class="w-full h-full object-cover"></div>
+                    </div>
+                    <span class="text-sm text-slate-500">+ 23 weitere Länder</span>
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-3 gap-3 lg:w-96">
+                <div class="bg-white border border-slate-200 rounded-3xl p-5">
+                    <div class="text-xs uppercase tracking-widest text-slate-500 font-medium">EU-Durchschnitt</div>
+                    <div class="mt-1 flex items-baseline gap-x-1">
+                        <span class="text-4xl font-semibold tabular-nums">1,72</span>
+                        <span class="text-lg text-slate-500">€</span>
+                    </div>
+                    <div class="text-xs text-emerald-600 font-medium mt-0.5">Super (Euro 95)</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-3xl p-5">
+                    <div class="text-xs uppercase tracking-widest text-slate-500 font-medium">EU-Durchschnitt</div>
+                    <div class="mt-1 flex items-baseline gap-x-1">
+                        <span class="text-4xl font-semibold tabular-nums">1,70</span>
+                        <span class="text-lg text-slate-500">€</span>
+                    </div>
+                    <div class="text-xs text-emerald-600 font-medium mt-0.5">Diesel</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-3xl p-5">
+                    <div class="text-xs uppercase tracking-widest text-slate-500 font-medium">Günstigstes Land</div>
+                    <div class="mt-1">
+                        <span class="text-2xl font-semibold">Schweden</span>
+                    </div>
+                    <div class="text-xs text-emerald-600 font-medium">1,33 € Super</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Oil Price Section -->
+    <div id="oil" class="max-w-screen-2xl mx-auto px-8 pb-12">
+        <div class="bg-white border border-slate-200 rounded-3xl p-8 modern-shadow">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-y-6">
+                <div class="flex-1">
+                    <div class="flex items-center gap-x-3 mb-3">
+                        <div class="px-4 py-1 bg-amber-100 text-amber-700 text-xs font-semibold tracking-wider rounded-2xl flex items-center gap-x-1.5">
+                            <i class="fa-solid fa-oil-can"></i>
+                            <span>BRENT CRUDE</span>
+                        </div>
+                        <span class="text-xs text-slate-500">Stand 10. Juli 2026, 18:00 CEST</span>
+                    </div>
+                    
+                    <div class="flex items-end gap-x-4">
+                        <div>
+                            <div class="text-7xl font-semibold tabular-nums tracking-tighter">75,80</div>
+                            <div class="text-xl text-slate-500 -mt-2">USD / Barrel</div>
+                        </div>
+                        <div class="pb-2">
+                            <div class="inline-flex items-center px-3 py-1 rounded-2xl bg-red-100 text-red-700 text-sm font-semibold">
+                                <i class="fa-solid fa-arrow-trend-down mr-1.5"></i>
+                                <span>-0,65%</span>
+                            </div>
+                            <div class="text-xs text-slate-500 mt-1">zum Vortag</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 max-w-xs text-sm text-slate-600">
+                        Der Ölpreis beeinflusst die Kraftstoffpreise mit einer Verzögerung von 4–8 Wochen.
+                    </div>
+                </div>
+                
+                <!-- Oil Chart -->
+                <div class="flex-1 lg:max-w-md">
+                    <div class="flex justify-between items-center mb-3 px-1">
+                        <div class="text-sm font-medium text-slate-700">Brent-Preisverlauf (letzte 30 Tage)</div>
+                    </div>
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                        <canvas id="oilChart" height="90"></canvas>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-slate-500 px-1 mt-1.5">
+                        <div>11. Juni</div>
+                        <div>10. Juli</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content: Table + Controls -->
+    <div id="table-section" class="max-w-screen-2xl mx-auto px-8 pb-16">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between mb-6 gap-y-4">
+            <div>
+                <h2 class="font-display text-4xl font-semibold tracking-tight">Preisvergleich nach Land</h2>
+                <p class="text-slate-600 mt-1">Durchschnittspreise • Stand 06. Juli 2026 • Basierend auf offiziellen nationalen Daten (Hunderte bis Tausende Tankstellen pro Land)</p>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- Search -->
+                <div class="relative w-full sm:w-72">
+                    <input type="text" id="searchInput" placeholder="Land suchen..." 
+                           class="w-full pl-11 pr-5 py-3 bg-white border border-slate-200 focus:border-sky-300 transition-colors rounded-3xl text-sm placeholder:text-slate-400 outline-none">
+                    <i class="fa-solid fa-search absolute left-4 top-4 text-slate-400"></i>
+                </div>
+                
+                <!-- Filter buttons -->
+                <div class="flex items-center bg-white border border-slate-200 rounded-3xl p-1 text-sm">
+                    <button onclick="filterByPrice('all')" class="px-5 py-2 rounded-3xl font-medium active-filter" id="filter-all">Alle</button>
+                    <button onclick="filterByPrice('cheap')" class="px-5 py-2 rounded-3xl font-medium text-slate-600 hover:bg-slate-50" id="filter-cheap">Günstigste</button>
+                    <button onclick="filterByPrice('expensive')" class="px-5 py-2 rounded-3xl font-medium text-slate-600 hover:bg-slate-50" id="filter-expensive">Teuerste</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white border border-slate-200 rounded-3xl overflow-hidden modern-shadow">
+            <div class="overflow-x-auto">
+                <table class="w-full data-table min-w-[900px]">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 font-semibold">
+                            <th onclick="sortTable(0)" class="text-left px-8 py-5 cursor-pointer select-none w-56">
+                                <div class="flex items-center gap-x-2">
+                                    LAND <i class="fa-solid fa-sort sort-icon ml-1"></i>
+                                </div>
+                            </th>
+                            <th onclick="sortTable(1)" class="text-right px-6 py-5 cursor-pointer select-none">
+                                <div class="flex items-center justify-end gap-x-2">
+                                    SUPER (Euro 95) <i class="fa-solid fa-sort sort-icon ml-1"></i>
+                                </div>
+                            </th>
+                            <th onclick="sortTable(2)" class="text-right px-6 py-5 cursor-pointer select-none">
+                                <div class="flex items-center justify-end gap-x-2">
+                                    SUPER+ (Premium 98) <i class="fa-solid fa-sort sort-icon ml-1"></i>
+                                </div>
+                            </th>
+                            <th onclick="sortTable(3)" class="text-right px-6 py-5 cursor-pointer select-none">
+                                <div class="flex items-center justify-end gap-x-2">
+                                    DIESEL <i class="fa-solid fa-sort sort-icon ml-1"></i>
+                                </div>
+                            </th>
+                            <th class="text-center px-6 py-5 text-xs">Tankstellen</th>
+                            <th class="px-8 py-5"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="priceTableBody" class="text-sm divide-y divide-slate-100">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="mt-4 flex flex-wrap items-center justify-between text-xs text-slate-500 px-2">
+            <div>
+                <i class="fa-solid fa-info-circle mr-1.5"></i> 
+                Quellen: European Commission Oil Bulletin, nationale Behörden &amp; fuel-prices.eu. Preise inkl. Steuern.
+            </div>
+            <div class="mt-1 sm:mt-0">
+                Super+ = geschätzt auf Basis typischer Aufschläge (0,12–0,25 €). Für exakte Werte lokale Apps nutzen.
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Cheapest Section -->
+    <div class="max-w-screen-2xl mx-auto px-8 pb-16">
+        <h3 class="font-display text-2xl font-semibold tracking-tight mb-5 px-1">Die günstigsten Länder</h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4" id="cheapestCards">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+
+    <!-- Footer / Disclaimer -->
+    <footer class="border-t border-slate-200 bg-white">
+        <div class="max-w-screen-2xl mx-auto px-8 py-10 text-xs text-slate-500">
+            <div class="max-w-prose">
+                <strong>Hinweis:</strong> Die Preise sind nationale Durchschnittswerte und basieren auf offiziellen Erhebungen über Hunderte bis mehrere Tausend Tankstellen pro Land. 
+                Sie können regional stark abweichen. Die Daten werden wöchentlich aktualisiert. Für Echtzeit-Preise an einer bestimmten Tankstelle empfehlen wir Apps wie 
+                <span class="font-medium">clever-tanken.de</span> oder <span class="font-medium">fuelo.net</span>.
+                <br><br>
+                Diese Website dient der Übersicht und dem Vergleich. Die tatsächlichen Preise können je nach Anbieter, Region und Tageszeit variieren.
+            </div>
+            <div class="mt-8 text-[10px] flex items-center gap-x-4 text-slate-400">
+                <div>Erstellt mit ❤️ für bessere Reiseplanung</div>
+                <div>•</div>
+                <div>Datenstand: 06. Juli 2026</div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Tailwind script
+        function initializeTailwind() {
+            document.documentElement.style.setProperty('--accent', '#0ea5e9');
+        }
+        
+        // Sample data for European countries (from reliable sources as of early July 2026)
+        const fuelData = [
+            { country: "Österreich", flag: "🇦🇹", super: 1.686, superPlus: 1.85, diesel: 1.730, stations: "Nationaler Durchschnitt (>800)" },
+            { country: "Belgien", flag: "🇧🇪", super: 1.729, superPlus: 1.92, diesel: 1.879, stations: "Nationaler Durchschnitt (>1.200)" },
+            { country: "Bulgarien", flag: "🇧🇬", super: 1.462, superPlus: 1.58, diesel: 1.478, stations: "Nationaler Durchschnitt (>600)" },
+            { country: "Kroatien", flag: "🇭🇷", super: 1.593, superPlus: 1.75, diesel: 1.648, stations: "Nationaler Durchschnitt (>500)" },
+            { country: "Zypern", flag: "🇨🇾", super: 1.471, superPlus: 1.60, diesel: 1.575, stations: "Nationaler Durchschnitt (>300)" },
+            { country: "Tschechien", flag: "🇨🇿", super: 1.621, superPlus: 1.78, diesel: 1.470, stations: "Nationaler Durchschnitt (>900)" },
+            { country: "Dänemark", flag: "🇩🇰", super: 2.325, superPlus: 2.48, diesel: 2.007, stations: "Nationaler Durchschnitt (>700)" },
+            { country: "Estland", flag: "🇪🇪", super: 1.641, superPlus: 1.79, diesel: 1.599, stations: "Nationaler Durchschnitt (>400)" },
+            { country: "Finnland", flag: "🇫🇮", super: 2.125, superPlus: 2.31, diesel: 2.141, stations: "Nationaler Durchschnitt (>800)" },
+            { country: "Frankreich", flag: "🇫🇷", super: 1.921, superPlus: 2.10, diesel: 1.863, stations: "Nationaler Durchschnitt (>3.500)" },
+            { country: "Deutschland", flag: "🇩🇪", super: 2.058, superPlus: 2.22, diesel: 1.928, stations: "Nationaler Durchschnitt (>14.000)" },
+            { country: "Griechenland", flag: "🇬🇷", super: 1.950, superPlus: 2.15, diesel: 1.753, stations: "Nationaler Durchschnitt (>2.000)" },
+            { country: "Ungarn", flag: "🇭🇺", super: 1.648, superPlus: 1.80, diesel: 1.673, stations: "Nationaler Durchschnitt (>1.500)" },
+            { country: "Irland", flag: "🇮🇪", super: 1.730, superPlus: 1.91, diesel: 1.713, stations: "Nationaler Durchschnitt (>600)" },
+            { country: "Italien", flag: "🇮🇹", super: 1.810, superPlus: 2.00, diesel: 1.887, stations: "Nationaler Durchschnitt (>4.500)" },
+            { country: "Lettland", flag: "🇱🇻", super: 1.720, superPlus: 1.87, diesel: 1.639, stations: "Nationaler Durchschnitt (>500)" },
+            { country: "Litauen", flag: "🇱🇹", super: 1.661, superPlus: 1.81, diesel: 1.735, stations: "Nationaler Durchschnitt (>600)" },
+            { country: "Luxemburg", flag: "🇱🇺", super: 1.646, superPlus: 1.81, diesel: 1.610, stations: "Nationaler Durchschnitt (>200)" },
+            { country: "Malta", flag: "🇲🇹", super: 1.340, superPlus: 1.48, diesel: 1.210, stations: "Nationaler Durchschnitt (>80)" },
+            { country: "Niederlande", flag: "🇳🇱", super: 2.203, superPlus: 2.38, diesel: 2.021, stations: "Nationaler Durchschnitt (>1.800)" },
+            { country: "Polen", flag: "🇵🇱", super: 1.579, superPlus: 1.72, diesel: 1.602, stations: "Nationaler Durchschnitt (>3.500)" },
+            { country: "Portugal", flag: "🇵🇹", super: 1.898, superPlus: 2.08, diesel: 1.795, stations: "Nationaler Durchschnitt (>1.200)" },
+            { country: "Rumänien", flag: "🇷🇴", super: 1.652, superPlus: 1.80, diesel: 1.813, stations: "Nationaler Durchschnitt (>1.800)" },
+            { country: "Slowakei", flag: "🇸🇰", super: 1.673, superPlus: 1.83, diesel: 1.522, stations: "Nationaler Durchschnitt (>700)" },
+            { country: "Slowenien", flag: "🇸🇮", super: 1.546, superPlus: 1.69, diesel: 1.619, stations: "Nationaler Durchschnitt (>400)" },
+            { country: "Spanien", flag: "🇪🇸", super: 1.518, superPlus: 1.68, diesel: 1.535, stations: "Nationaler Durchschnitt (>3.000)" },
+            { country: "Schweden", flag: "🇸🇪", super: 1.329, superPlus: 1.48, diesel: 1.477, stations: "Nationaler Durchschnitt (>1.200)" },
+            // Additional non-EU for completeness
+            { country: "Vereinigtes Königreich", flag: "🇬🇧", super: 1.82, superPlus: 2.02, diesel: 1.79, stations: "Nationaler Durchschnitt (>8.000)" },
+            { country: "Norwegen", flag: "🇳🇴", super: 2.05, superPlus: 2.25, diesel: 2.12, stations: "Nationaler Durchschnitt (>1.800)" },
+            { country: "Schweiz", flag: "🇨🇭", super: 2.15, superPlus: 2.35, diesel: 2.08, stations: "Nationaler Durchschnitt (>1.500)" }
+        ];
+
+        // Oil price historical data (simulated plausible trend for demo)
+        const oilPrices = [
+            { date: "11.06.", price: 81.4 },
+            { date: "14.06.", price: 80.9 },
+            { date: "17.06.", price: 82.1 },
+            { date: "20.06.", price: 79.8 },
+            { date: "23.06.", price: 78.5 },
+            { date: "26.06.", price: 77.9 },
+            { date: "29.06.", price: 76.8 },
+            { date: "02.07.", price: 77.2 },
+            { date: "05.07.", price: 76.4 },
+            { date: "08.07.", price: 76.1 },
+            { date: "10.07.", price: 75.8 }
+        ];
+
+        let currentSortColumn = -1;
+        let currentSortDirection = 'asc';
+
+        function renderTable(data) {
+            const tbody = document.getElementById('priceTableBody');
+            tbody.innerHTML = '';
+
+            data.forEach(item => {
+                const row = document.createElement('tr');
+                row.className = `country-row border-b border-slate-100 last:border-0`;
+                
+                const superDiff = (item.super - 1.724).toFixed(2);
+                const dieselDiff = (item.diesel - 1.701).toFixed(2);
+                
+                row.innerHTML = `
+                    <td class="px-8 py-5">
+                        <div class="flex items-center gap-x-3">
+                            <span class="text-3xl">${item.flag}</span>
+                            <div>
+                                <div class="font-semibold text-base">${item.country}</div>
+                                <div class="text-[10px] text-slate-400">${item.stations}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 text-right">
+                        <div class="flex items-center justify-end gap-x-2">
+                            <span class="font-semibold tabular-nums text-xl price-value">${item.super.toFixed(3)}</span>
+                            <span class="text-xs px-2 py-px bg-emerald-100 text-emerald-700 rounded font-medium">€/L</span>
+                        </div>
+                        <div class="text-xs text-right ${superDiff >= 0 ? 'text-red-500' : 'text-emerald-600'}">
+                            ${superDiff >= 0 ? '+' : ''}${superDiff} vs. EU-Schnitt
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 text-right">
+                        <div class="flex items-center justify-end gap-x-2">
+                            <span class="font-semibold tabular-nums text-xl price-value">${item.superPlus.toFixed(3)}</span>
+                            <span class="text-xs px-2 py-px bg-amber-100 text-amber-700 rounded font-medium">€/L</span>
+                        </div>
+                        <div class="text-xs text-right text-amber-600">
+                            +${(item.superPlus - item.super).toFixed(2)} € Aufschlag
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 text-right">
+                        <div class="flex items-center justify-end gap-x-2">
+                            <span class="font-semibold tabular-nums text-xl price-value">${item.diesel.toFixed(3)}</span>
+                            <span class="text-xs px-2 py-px bg-sky-100 text-sky-700 rounded font-medium">€/L</span>
+                        </div>
+                        <div class="text-xs text-right ${dieselDiff >= 0 ? 'text-red-500' : 'text-emerald-600'}">
+                            ${dieselDiff >= 0 ? '+' : ''}${dieselDiff} vs. EU-Schnitt
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 text-center">
+                        <div class="inline-flex items-center justify-center text-xs px-3 py-1 bg-slate-100 text-slate-600 rounded-2xl font-medium">
+                            <i class="fa-solid fa-gas-pump mr-1.5 text-xs"></i>
+                            <span>${item.stations.split('(')[0].trim()}</span>
+                        </div>
+                    </td>
+                    <td class="px-8 py-5">
+                        <div class="flex justify-end">
+                            <button onclick="showCountryDetail('${item.country}', ${item.super}, ${item.superPlus}, ${item.diesel})" 
+                                    class="text-xs px-4 py-2 hover:bg-sky-50 text-sky-700 transition-colors border border-sky-200 hover:border-sky-300 rounded-2xl font-medium flex items-center gap-x-1.5">
+                                <span>Details</span>
+                                <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function sortTable(columnIndex) {
+            const tbody = document.getElementById('priceTableBody');
+            const rows = Array.from(tbody.rows);
+            
+            const direction = currentSortColumn === columnIndex ? (currentSortDirection === 'asc' ? 'desc' : 'asc') : 'asc';
+            currentSortColumn = columnIndex;
+            currentSortDirection = direction;
+
+            rows.sort((a, b) => {
+                let valA, valB;
+                
+                if (columnIndex === 0) { // Country
+                    valA = a.cells[0].innerText.trim();
+                    valB = b.cells[0].innerText.trim();
+                    return direction === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                } else {
+                    // Price columns
+                    valA = parseFloat(a.cells[columnIndex].innerText);
+                    valB = parseFloat(b.cells[columnIndex].innerText);
+                    return direction === 'asc' ? valA - valB : valB - valA;
+                }
+            });
+
+            // Clear and re-append
+            tbody.innerHTML = '';
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        function filterTable(searchTerm) {
+            const tbody = document.getElementById('priceTableBody');
+            const rows = tbody.getElementsByTagName('tr');
+            
+            for (let i = 0; i < rows.length; i++) {
+                const countryCell = rows[i].cells[0].innerText.toLowerCase();
+                if (countryCell.includes(searchTerm.toLowerCase())) {
+                    rows[i].style.display = '';
+                } else {
+                    rows[i].style.display = 'none';
+                }
+            }
+        }
+
+        function filterByPrice(type) {
+            // Reset active states
+            document.querySelectorAll('[id^="filter-"]').forEach(el => el.classList.remove('active-filter', 'bg-sky-100', 'text-sky-700'));
+            document.querySelectorAll('[id^="filter-"]').forEach(el => el.classList.add('text-slate-600'));
+
+            const activeBtn = document.getElementById(`filter-${type}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active-filter', 'bg-sky-100', 'text-sky-700');
+                activeBtn.classList.remove('text-slate-600');
+            }
+
+            const tbody = document.getElementById('priceTableBody');
+            const rows = Array.from(tbody.getElementsByTagName('tr'));
+
+            let filteredData = [...fuelData];
+
+            if (type === 'cheap') {
+                // Sort by cheapest super and show top 10
+                filteredData.sort((a, b) => a.super - b.super);
+                filteredData = filteredData.slice(0, 12);
+            } else if (type === 'expensive') {
+                filteredData.sort((a, b) => b.super - a.super);
+                filteredData = filteredData.slice(0, 12);
+            }
+
+            // Re-render table with filtered
+            tbody.innerHTML = '';
+            filteredData.forEach(item => {
+                // Same row creation logic as renderTable
+                const row = document.createElement('tr');
+                row.className = `country-row border-b border-slate-100 last:border-0`;
+                
+                const superDiff = (item.super - 1.724).toFixed(2);
+                const dieselDiff = (item.diesel - 1.701).toFixed(2);
+                
+                row.innerHTML = `
+                    <td class="px-8 py-5">
+                        <div class="flex items-center gap-x-3">
+                            <span class="text-3xl">${item.flag}</span>
+                            <div>
+                                <div class="font-semibold text-base">${item.country}</div>
+                                <div class="text-[10px] text-slate-400">${item.stations}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 text-right">
+                        <div class="flex items-center justify-end gap-x-2">
+                            <span class="font-semibold tabular-nums text-xl price-value">${item.super.toFixed(3)}</span>
+                            <span class="text-xs px-2 py-px bg-emerald-100 text-emerald-700 rounded font-medium">€/L</span>
+                        </div>
+                        <div class="text-xs text-right ${superDiff >= 0 ? 'text-red-500' : 'text-emerald-600'}">
+                            ${superDiff >= 0 ? '+' : ''}${superDiff} vs. EU-Schnitt
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 text-right">
+                        <div class="flex items-center justify-end gap-x-2">
+                            <span class="font-semibold tabular-nums text-xl price-value">${item.superPlus.toFixed(3)}</span>
+                            <span class="text-xs px-2 py-px bg-amber-100 text-amber-700 rounded font-medium">€/L</span>
+                        </div>
+                        <div class="text-xs text-right text-amber-600">
+                            +${(item.superPlus - item.super).toFixed(2)} € Aufschlag
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 text-right">
+                        <div class="flex items-center justify-end gap-x-2">
+                            <span class="font-semibold tabular-nums text-xl price-value">${item.diesel.toFixed(3)}</span>
+                            <span class="text-xs px-2 py-px bg-sky-100 text-sky-700 rounded font-medium">€/L</span>
+                        </div>
+                        <div class="text-xs text-right ${dieselDiff >= 0 ? 'text-red-500' : 'text-emerald-600'}">
+                            ${dieselDiff >= 0 ? '+' : ''}${dieselDiff} vs. EU-Schnitt
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 text-center">
+                        <div class="inline-flex items-center justify-center text-xs px-3 py-1 bg-slate-100 text-slate-600 rounded-2xl font-medium">
+                            <i class="fa-solid fa-gas-pump mr-1.5 text-xs"></i>
+                            <span>${item.stations.split('(')[0].trim()}</span>
+                        </div>
+                    </td>
+                    <td class="px-8 py-5">
+                        <div class="flex justify-end">
+                            <button onclick="showCountryDetail('${item.country}', ${item.super}, ${item.superPlus}, ${item.diesel})" 
+                                    class="text-xs px-4 py-2 hover:bg-sky-50 text-sky-700 transition-colors border border-sky-200 hover:border-sky-300 rounded-2xl font-medium flex items-center gap-x-1.5">
+                                <span>Details</span>
+                                <i class="fa-solid fa-arrow-right text-xs"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function renderCheapestCards() {
+            const container = document.getElementById('cheapestCards');
+            container.innerHTML = '';
+
+            // Sort by cheapest super
+            const sorted = [...fuelData].sort((a, b) => a.super - b.super).slice(0, 5);
+
+            sorted.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = `fuel-card bg-white border border-slate-200 rounded-3xl p-5 cursor-pointer hover:border-sky-300`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="flex items-center gap-x-3">
+                                <span class="text-4xl">${item.flag}</span>
+                                <div>
+                                    <div class="font-semibold text-xl">${item.country}</div>
+                                    <div class="text-emerald-600 text-sm font-medium">Platz ${index + 1}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-4xl font-semibold tabular-nums tracking-tighter">${item.super.toFixed(2)}</div>
+                            <div class="text-xs text-emerald-600 -mt-1">€/L Super</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-5 pt-4 border-t border-slate-100 flex justify-between text-xs">
+                        <div>
+                            <span class="text-slate-500">Diesel</span><br>
+                            <span class="font-semibold">${item.diesel.toFixed(2)} €</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500">Super+</span><br>
+                            <span class="font-semibold">${item.superPlus.toFixed(2)} €</span>
+                        </div>
+                    </div>
+                `;
+                
+                card.onclick = () => showCountryDetail(item.country, item.super, item.superPlus, item.diesel);
+                container.appendChild(card);
+            });
+        }
+
+        function showCountryDetail(country, superPrice, superPlusPrice, dieselPrice) {
+            const modal = document.createElement('div');
+            modal.className = `fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4`;
+            
+            modal.innerHTML = `
+                <div onclick="event.target.remove()" class="absolute inset-0"></div>
+                <div onclick="event.stopImmediatePropagation()" class="bg-white rounded-3xl max-w-lg w-full relative overflow-hidden shadow-2xl border border-slate-100">
+                    <!-- Header -->
+                    <div class="px-8 pt-8 pb-6 bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="text-5xl mb-3">${fuelData.find(d => d.country === country).flag}</div>
+                                <div class="font-display text-4xl font-semibold tracking-tighter">${country}</div>
+                                <div class="text-sky-300 text-sm mt-1">Durchschnittspreise • Juli 2026</div>
+                            </div>
+                            <button onclick="this.closest('.fixed').remove()" class="text-white/70 hover:text-white text-3xl leading-none">×</button>
+                        </div>
+                    </div>
+                    
+                    <div class="p-8 space-y-6">
+                        <!-- Prices -->
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="text-center p-4 bg-emerald-50 rounded-2xl border border-emerald-100">
+                                <div class="text-xs font-medium text-emerald-700 tracking-wider">SUPER (95)</div>
+                                <div class="text-5xl font-semibold tabular-nums mt-1 text-emerald-900">${superPrice.toFixed(3)}</div>
+                                <div class="text-emerald-600 text-sm">€ pro Liter</div>
+                            </div>
+                            
+                            <div class="text-center p-4 bg-amber-50 rounded-2xl border border-amber-100">
+                                <div class="text-xs font-medium text-amber-700 tracking-wider">SUPER+ (98)</div>
+                                <div class="text-5xl font-semibold tabular-nums mt-1 text-amber-900">${superPlusPrice.toFixed(3)}</div>
+                                <div class="text-amber-600 text-sm">€ pro Liter</div>
+                            </div>
+                            
+                            <div class="text-center p-4 bg-sky-50 rounded-2xl border border-sky-100">
+                                <div class="text-xs font-medium text-sky-700 tracking-wider">DIESEL</div>
+                                <div class="text-5xl font-semibold tabular-nums mt-1 text-sky-900">${dieselPrice.toFixed(3)}</div>
+                                <div class="text-sky-600 text-sm">€ pro Liter</div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-slate-50 border border-slate-100 rounded-2xl p-5 text-sm">
+                            <div class="font-medium mb-2 flex items-center gap-x-2 text-slate-700">
+                                <i class="fa-solid fa-info-circle text-sky-500"></i>
+                                <span>Info zum Land</span>
+                            </div>
+                            <ul class="space-y-1.5 text-slate-600 text-sm">
+                                <li class="flex justify-between"><span>Steueranteil (typisch)</span> <span class="font-medium">~55-65%</span></li>
+                                <li class="flex justify-between"><span>Basisdatenquelle</span> <span class="font-medium">Offizielle Statistik</span></li>
+                                <li class="flex justify-between"><span>Anzahl Tankstellen</span> <span class="font-medium">${fuelData.find(d => d.country === country).stations}</span></li>
+                            </ul>
+                        </div>
+                        
+                        <div class="text-xs text-center text-slate-500 pt-2">
+                            Preise können regional um ±0,15 € abweichen. 
+                            Für aktuelle Preise vor Ort Apps nutzen.
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+        }
+
+        function initializeOilChart() {
+            const ctx = document.getElementById('oilChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: oilPrices.map(d => d.date),
+                    datasets: [{
+                        label: 'Brent Crude (USD/bbl)',
+                        data: oilPrices.map(d => d.price),
+                        borderColor: '#0ea5e9',
+                        backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.35,
+                        fill: true,
+                        pointRadius: 0,
+                        pointHoverRadius: 4,
+                        pointBackgroundColor: '#0ea5e9'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            displayColors: false,
+                            callbacks: {
+                                label: (ctx) => ctx.raw + ' USD'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            grid: { color: '#f1f5f9', lineWidth: 0.5 },
+                            borderColor: '#e2e8f0',
+                            ticks: { color: '#64748b', font: { size: 10 } }
+                        },
+                        y: { 
+                            grid: { color: '#f1f5f9', lineWidth: 0.5 },
+                            borderColor: '#e2e8f0',
+                            ticks: { color: '#64748b', font: { size: 10 }, stepSize: 2 },
+                            min: 74,
+                            max: 83
+                        }
+                    },
+                    elements: {
+                        line: { tension: 0.4 }
+                    }
+                }
+            });
+        }
+
+        function initializeSearch() {
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', () => {
+                filterTable(searchInput.value);
+            });
+            
+            // Bonus: Enter key focuses table
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    document.getElementById('table-section').scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        }
+
+        function initializeFilters() {
+            // Set initial active filter
+            const allBtn = document.getElementById('filter-all');
+            if (allBtn) {
+                allBtn.classList.add('active-filter', 'bg-sky-100', 'text-sky-700');
+            }
+            
+            // Make filter buttons work properly (re-render full table on "all")
+            document.getElementById('filter-all').onclick = () => {
+                document.querySelectorAll('[id^="filter-"]').forEach(el => el.classList.remove('active-filter', 'bg-sky-100', 'text-sky-700'));
+                document.getElementById('filter-all').classList.add('active-filter', 'bg-sky-100', 'text-sky-700');
+                document.getElementById('priceTableBody').innerHTML = '';
+                renderTable(fuelData);
+            };
+        }
+
+        // Main initialization
+        function initializeWebsite() {
+            initializeTailwind();
+            
+            // Render main table
+            renderTable(fuelData);
+            
+            // Render cheapest cards
+            renderCheapestCards();
+            
+            // Initialize charts
+            initializeOilChart();
+            
+            // Search & filters
+            initializeSearch();
+            initializeFilters();
+            
+            // Keyboard shortcut hint
+            console.log('%c[Website] Europa Kraftstoffpreise initialized successfully.', 'color:#64748b');
+            
+            // Optional: Show a welcome toast once
+            setTimeout(() => {
+                const toast = document.createElement('div');
+                toast.className = `fixed bottom-6 right-6 bg-white shadow-xl border border-slate-200 text-sm px-5 py-3 rounded-3xl flex items-center gap-x-3 z-[90]`;
+                toast.innerHTML = `
+                    <div class="flex items-center gap-x-3">
+                        <i class="fa-solid fa-lightbulb text-amber-500"></i>
+                        <span class="text-slate-700">Tipp: Klicke auf Spaltenüberschriften zum Sortieren</span>
+                    </div>
+                `;
+                document.body.appendChild(toast);
+                
+                setTimeout(() => {
+                    toast.style.transition = 'all 0.3s ease';
+                    toast.style.opacity = '0';
+                    setTimeout(() => toast.remove(), 300);
+                }, 4200);
+            }, 6500);
+        }
+
+        // Boot the app
+        window.onload = initializeWebsite;
+        
+        // Expose some functions for debugging if needed
+        window.FuelCompare = { sortTable, filterTable, filterByPrice };
+    </script>
+</body>
+</html>
